@@ -6,8 +6,13 @@ import {
   Row,
   Table,
   Tooltip,
+  Modal,
 } from 'react-bootstrap';
-import { PlusIcon, MagnifyingGlassIcon, TrashIcon } from '@phosphor-icons/react';
+import {
+  PlusIcon,
+  MagnifyingGlassIcon,
+  TrashIcon,
+} from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
 
 const InstituicaoEnsino = () => {
@@ -18,6 +23,14 @@ const InstituicaoEnsino = () => {
   };
 
   const [top10, setTop10] = useState([]);
+  const [mostrarModalDemo, setMostrarModalDemo] = useState(false);
+  const [escolaParaExcluir, setEscolaParaExcluir] = useState(null);
+
+  const handleFecharDemo = () => setMostrarModalDemo(false);
+  const handleAbrirDemo = () => setMostrarModalDemo(true);
+
+  const handleFecharLixeira = () => setEscolaParaExcluir(null);
+  const handleAbrirLixeira = (escola) => setEscolaParaExcluir(escola);
 
   async function buscarDadosDaIE() {
     fetch('http://localhost:5000/instituicoesensino')
@@ -33,15 +46,18 @@ const InstituicaoEnsino = () => {
       .catch((e) => console.error('Erro ao carregar dados:', e));
   }
 
-  const handleDeleteIE = async (id) => {
-    if (!window.confirm('Tem certeza que deseja excluir esta instituição?')) {
-      return;
-    }
+  const handleDeletarIE = async (id) => {
+    if (id === undefined || id === null) return;
+
+    setEscolaParaExcluir(null);
 
     try {
-      const response = await fetch(`http://localhost:5000/instituicoesensino/${encodeURIComponent(id)}`, {
-        method: 'DELETE',
-      });
+      const response = await fetch(
+        `http://localhost:5000/instituicoesensino/${encodeURIComponent(id)}`,
+        {
+          method: 'DELETE',
+        },
+      );
 
       if (response.ok) {
         await buscarDadosDaIE();
@@ -109,7 +125,7 @@ const InstituicaoEnsino = () => {
                   <Button
                     variant="danger"
                     size="sm"
-                    onClick={() => handleDeleteIE(escola.id)}
+                    onClick={() => handleAbrirLixeira(escola)}
                   >
                     <TrashIcon weight="bold" />
                   </Button>
@@ -119,6 +135,72 @@ const InstituicaoEnsino = () => {
           ))}
         </tbody>
       </Table>
+
+      {/* Modal único de confirmação de exclusão */}
+      <Modal
+        show={Boolean(escolaParaExcluir)}
+        onHide={handleFecharLixeira}
+        centered
+      >
+        <Modal.Header closeButton>
+          <Modal.Title>Confirmar exclusão</Modal.Title>
+        </Modal.Header>
+
+        <Modal.Body>
+          Tem certeza que deseja excluir{' '}
+          <strong>
+            {escolaParaExcluir?.NO_ENTIDADE ?? 'esta instituição'}
+          </strong>
+          ?
+        </Modal.Body>
+
+        <Modal.Footer>
+          <Button variant="secondary" onClick={handleFecharLixeira}>
+            Não
+          </Button>
+          <Button
+            variant="danger"
+            onClick={() => handleDeletarIE(escolaParaExcluir?.id)}
+          >
+            Sim
+          </Button>
+        </Modal.Footer>
+      </Modal>
+
+      <Button variant="primary" onClick={handleAbrirDemo}>
+        Abrir Diálogo
+      </Button>
+
+      <Modal show={mostrarModalDemo} onHide={handleFecharDemo}>
+        <Modal.Header closeButton>
+          <Modal.Title>
+            Há muito tempo, em uma galáxia muito longínqua...
+          </Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <p>
+            É um período de guerra civil. Espaçonaves rebeldes, atacando de uma
+            base escondida, obtiveram sua primeira vitória contra o malvado
+            Império Galáctico.
+          </p>
+          <p>
+            Durante a batalha, espiões rebeldes conseguiram roubar os planos
+            secretos para a arma final do império, A Estrela da Morte, uma
+            estação espacial blindada com o poder de destruir um planeta
+            inteiro.
+          </p>
+          <p>
+            Perseguida pelos sinistros agentes do Império, A Princesa Leia corre
+            para casa a bordo de sua nave estelar, levando os planos roubados
+            que podem salvar seu povo e devolver a liberdade à galáxia...
+          </p>
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="danger" onClick={handleFecharDemo}>
+            Fechar
+          </Button>
+        </Modal.Footer>
+      </Modal>
     </>
   );
 };
